@@ -8,7 +8,7 @@ description: >
 
 # Review with Lynko
 
-> **Dispatch a reviewer.** Use `my-project.invoke("claude-code", "reviewer", "Review this diff")` to run an attenuated, non-chaining review and read findings with `runner["run-ID"].read()`. Optional named-only `model` and `effort` select the run profile after deployment; see the [DSL cheatsheet](../../reference/dsl-cheatsheet.md#invoking-agents). Dispatched reviewers must not auto-approve Tier 3 changes.
+> **Dispatch a reviewer.** Use `my-project.invoke("claude-code", "reviewer", "Review this diff")` to run an attenuated, non-chaining review and read findings with `runner["run-ID"].read()`. Optional named-only `model` and `effort` select the run profile after deployment; see the [DSL cheatsheet](../../reference/dsl-cheatsheet.md#invoking-agents). Dispatched reviewers may approve Tier 3 changes only after independent, evidence-based review at the required depth.
 
 ## Checking Current State
 
@@ -66,7 +66,7 @@ my-project[src/].grep("Handler", context_lines=2)  # All mentions in src/
 3. **Architecture sanity / degrowth pass** — trace live callers before hardening abstractions
 4. **Classify risk tier** (see below) — path and content signals decide depth
 5. Review each file to tier-appropriate depth
-6. Report findings grouped by tier; never mark Tier 3 as approved without human review
+6. Report findings grouped by tier; require evidence-backed judgment for Tier 3
 
 ### Architecture sanity / degrowth pass
 
@@ -89,9 +89,9 @@ For each confirmed instance, identify the exact mechanism and caller path, expla
 
 ## Risk Tiers
 
-Review is not uniform. Mechanical violations route back to the agent loop cheaply; judgment-bound changes must surface to a human and never be auto-approved. Classify before reviewing.
+Review is not uniform. Mechanical violations route back to the agent loop cheaply; judgment-heavy changes require independent technical review with evidence. Classify before reviewing.
 
-### Tier 3 — Judgment required, do not auto-approve
+### Tier 3 — Independent critical review required
 
 Detect by path or content signal:
 
@@ -107,8 +107,8 @@ For Tier 3:
 
 - Required symbol-first flow before broad grep on the risky path: `outline()` only the changed or conflict-relevant file(s), `expand()` each changed production symbol involved, `find_references()` for changed signatures or behavior-affecting symbols, then `grep()` for legacy patterns and uncaught dynamic usage.
 - Example: `my-project[src/server.go].outline()` → `my-project[src/server.go].expand("Handler")` → `my-project.find_references("Handler")` → `my-project[src/].grep("legacyHandler", context_lines=2)`. Do not outline unrelated changed files unless the trace leads there.
-- Report format: **"TIER 3 — human judgment required: <specific reason>"**
-- Do not write "LGTM" — write "review complete, human approval required before merge"
+- Identify the real risk, governing contract, counterexamples and applicable evidence. Perform independent critical review (obtain one if you authored the change) and resolve blocking findings before technical approval; do not substitute CI success or mechanical checks for judgment.
+- Report APPROVE / REQUEST CHANGES / BLOCKED with evidence and scope. This skill adds no human sign-off step; follow any approval process the repository's owner has set. Technical approval is not authority to perform operations outside the assigned task.
 
 ### Tier 2 — Standard review
 
@@ -130,20 +130,10 @@ Low-blast-radius mechanical changes:
 
 `status()` + `diff()` sufficient. Skip the full checklist unless the diff reveals surprises.
 
-### Tier 3+ — owner decisions, outside the review's authority
+### Consequential decisions and mission boundaries
 
-Some findings are not changes to approve or reject — they are decisions reserved to the plan's owner. A review may surface, price, and recommend; it may not rule. Escalate rather than decide when a finding implies:
-
-- **Scope change:** reducing, closing, splitting, or re-sequencing a plan's phases.
-- **Gate change:** setting, raising, or waiving a budget cap, tripwire, or stated stop.
-- **Criteria change:** treating a phase as done while its success criteria are unmet.
-- **Contract change:** altering approved invariants, wire shapes, or refusal semantics.
-- **Record change:** marking issues resolved, or closing a carried obligation that was not discharged.
-
-Report as **"OWNER DECISION — <the decision>, options and prices"**, and leave the plan's state open. A review that resolves one of these has exceeded its authority even when its reasoning is correct.
-
-**Silence does not delegate.** An unanswered question, an interrupt, or "continue" authorizes further work — never a decision in this class. Where the owner has not ruled, do the work that does not depend on the ruling and re-surface the question; never pick the option that unblocks the review.
+Reviewers challenge consequential technical choices with evidence and alternatives; the agent responsible for the assigned work resolves in-scope design, contracts, initial criteria and sequencing through independent review and records the decision. A reviewer assigned read-only work does not modify or publish the reviewed source. Do not expand the assigned outcome, waive required evidence, exceed binding budgets, falsely close obligations, weaken security/preservation, or perform excluded operations. Report actual unresolved technical/permission constraints; continue independent work. Do not add approval checkpoints beyond the repository's governing policy.
 
 ### Classification caveat — path beats content
 
-If a change appears mechanical but touches a Tier 3 path (a "formatting" change in `auth/middleware.go`, a "comment update" in a migration file), treat as Tier 3. **Path signal overrides content signal.** Agents reviewing their own previous edits are the most vulnerable to this — a change that looks cosmetic on diff may have non-cosmetic effect in a security-sensitive path. When in doubt, escalate.
+If a change appears mechanical but touches a Tier 3 path (a "formatting" change in `auth/middleware.go`, a "comment update" in a migration file), treat as Tier 3. **Path signal overrides content signal.** Agents reviewing their own previous edits are the most vulnerable to this — a change that looks cosmetic on diff may have non-cosmetic effect in a security-sensitive path. When in doubt, review at the higher-risk tier.
