@@ -423,7 +423,7 @@ invoke() dispatches a sub-agent through the attached Runner under a concrete sam
 
 | Argument | Meaning |
 |----------|---------|
-| agent | codex, claude or opencode. claude-code is an accepted alias of claude. Check installed agents for the selected machine. |
+| agent | codex, claude, opencode or pi. claude-code is an accepted alias of claude. Check installed agents for the selected machine. |
 | as | A concrete role in this pod, attenuated to a subset of the caller's pinned scope; never author/full authority. |
 | prompt | The task instruction. Use a raw string for multiline content. |
 | timeout | Requested duration, default 3600 seconds. Numeric seconds or a simple decimal string with an optional s, m or h suffix; strings are trimmed and the suffix is case-insensitive. After flooring to whole seconds, explicit values must be 31–86400. Composite Go durations such as 1h30m are not accepted here. |
@@ -438,6 +438,7 @@ All seven arguments can be named. Only agent, as, prompt and timeout bind positi
 | codex | gpt-6.1-sol / max | Safe model ID; low, medium, high, xhigh or max. Account/CLI model availability and compatibility are checked at execution. |
 | claude | CLI/account-selected model / xhigh | Optional safe explicit model ID; low, medium, high, xhigh or max. Account/CLI support may differ by model. |
 | opencode | google-vertex/gemini-4-carbon / high | Exactly that model; low, medium or high. Unsupported combinations are refused. |
+| pi | google-vertex/gemini-4-carbon / high | With the matched EP-212 Gateway and Runner release, use `google-vertex/gemini-` followed by 1–57 lowercase ASCII letters, digits, periods or hyphens. The suffix starts with a letter or digit and cannot contain `..`. The installed runtime must support the exact model and effort (`low`, `medium` or `high`). For a missing catalog entry, Pi uses its Carbon default metadata or the selected machine’s operator-supplied metadata for another model. |
 
 Codex/Claude model IDs use at most 128 lowercase ASCII letters, digits, periods, underscores or hyphens, beginning with a letter or digit. Ultra is not an accepted effort. A requested profile, generated flag or successful exit does not establish the provider's observed model or effort.
 
