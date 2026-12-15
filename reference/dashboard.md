@@ -6,13 +6,14 @@ last_validated: 2026-11-25
 
 # Dashboard
 
-Your dashboard is at [auth.lynko.ai/v1/ui/dashboard](https://auth.lynko.ai/v1/ui/dashboard). It's the one place you manage everything that backs your agent's view of Lynko: data sources, shared agent environments, credentials, and usage.
+Your dashboard is at [auth.lynko.ai/v1/ui/dashboard](https://auth.lynko.ai/v1/ui/dashboard). It is the owner interface for the resources that back your agents: data sources, pods, grants, credentials, machines and usage.
 
 ## What you can do
 
 | Panel | What it's for |
 |-------|---------------|
-| **Getting Started** | First-run checklist, MCP connector URL, one-click add of the onboarding repo |
+| **Getting Started** | MCP connector URL and onboarding guidance |
+| **Managers** (where enabled) | Grant and review an agent's management and explicit Work authority |
 | **Collections** | Add and remove git repos and Google Drive folders; check sync status |
 | **Pods** | Group collections and nodes into shared agent environments; manage capabilities and rotate keys |
 | **Credentials** | Git PATs, Google Drive connection, SSH keys for Runner nodes |
@@ -26,20 +27,11 @@ The main dashboard groups the panels below; linked pages — a machine's add, ed
 
 ## Getting Started panel
 
-A collapsible checklist that tracks first-run setup. Items tick green as you complete them:
+Use the displayed MCP connector URL to connect your AI assistant. Where agent-first onboarding is enabled, **Build your first pod with AI** guides you through connecting and approving a Manager, describing your project, and starting Work after the assistant assembles and verifies the pod. See the [getting-started walkthrough](../getting-started.md#3-build-your-pod) for the request and manual alternative.
 
-1. **Account created** — done at signup
-2. **Add a data source** — ticks once you have any git or Drive collection
-3. **Connect an AI client** — ticks once any client has an active session
-4. **Add onboarding guide** — ticks once `lynko-public` is in your workspace
+A new account in this flow starts without pods or a designated Manager; visiting Dashboard does not create either. Review the offered consent and current authority before approval. Copying a prompt or authorizing a connection alone does not mean a pod or its sources are ready.
 
-The panel also shows two things you'll want at hand:
-
-**MCP connector URL.** A copy-to-clipboard box with `https://mcp.lynko.ai/mcp`. Paste this into your AI client's custom MCP connector field — clients register automatically via dynamic client registration, so the URL is all you need.
-
-**Add the onboarding repo.** A one-click **+ Add** button that adds `https://github.com/lynko-ai/lynko` to your default pod. This is the repo you're reading right now — adding it lets your agent navigate the guides, FAQ, and skills the same way it navigates your own content.
-
-Click **Hide** at the top of the panel to collapse it once you're set up; the choice is remembered locally.
+If the Manager path is unavailable, create or select a pod and add sources manually in the panels below. Use the displayed connection destination; do not assume a default pod exists.
 
 ## Collections panel
 
@@ -47,15 +39,16 @@ Lists all data sources you own, split by type. Each row shows a short ID, source
 
 ### Git Repositories
 
-Click **+ Add Repository** and enter the clone URL. For private repos, add a PAT for that host under Credentials first (see below). You can pick a reference name — the short name agents use in DSL commands like `my-project.ls()` — or let it auto-generate from the repo name. You also pick which pods to add the repo to; the default pod (★) is pre-selected.
+Click **+ Add Repository** and enter the clone URL. For private repos, add a PAT for that host under Credentials first (see below). You can pick a reference name — the short name agents use in DSL commands like `my-project.ls()` — or let it auto-generate from the repo name. Choose which existing pods to attach the repo to, if any. Source registration and attachment are distinct; create a pod explicitly if needed.
 
 Each row shows:
 
 - **Branch** — the tracked branch (defaults to `main`)
 - **Size** — total bytes pulled
 - **Files** — file count, or a sync badge:
-  - `⟳ Syncing` while the initial pull is in progress
-  - `✗ Failed` if the pull errored — call `pull()` from your agent to retry
+  - Pending or Syncing while initial creation is queued or running
+  - Failed or interrupted when initial creation did not complete; use Dashboard resubmission of that registered source, or the original requesting Manager's same-key recovery
+  - File count when ready
 
 Public repos work without a PAT. The token is only consulted on hosts where you've added one.
 
@@ -67,7 +60,7 @@ If your Google account isn't connected yet, a Google login page appears the firs
 
 Drive collections are **read-only through the DSL** — to edit a file, edit it in Google Drive directly. The next `pull()` picks up the change.
 
-The same `⟳ Syncing` / `✗ Failed` badges apply. Drive collections sync asynchronously after creation, so a brand-new folder may show `⟳ Syncing` for a while before files appear.
+Drive uses the same registered-source and job lifecycle. Confirm readiness and member health before using it; a pending or failed registration is not a ready collection. For terminal initial-creation failures use the original source recovery described above.
 
 ### Reference names
 
@@ -75,16 +68,15 @@ Each collection has a reference name — the short identifier agents use in DSL 
 
 ## Pods panel
 
-Pods are shared agent environments. They group collections (data) and nodes (capabilities) into one environment for a piece of work. Each MCP connection uses exactly one pod, so switching pods changes the environment the agent is operating against.
+Pods are shared agent environments. They group collections (data) and nodes (capabilities) into one environment for a piece of work. An ordinary pod connection is bound to one pod. A Manager connection, where enabled, can configure authorized pods and explicitly select a pod for Work.
 
-Your default pod is created automatically on first visit. Create more with **+ Create Pod**.
+Create a pod with **+ Create Pod** when needed; do not assume one was created automatically.
 
 Each pod renders as a card with these controls:
 
 - **Pod name** — click to rename inline. Part of batch save (see below).
-- **★ / ☆** — the filled star marks your default pod. Click an empty star on another pod to make it the default. New collections are pre-selected into the default pod.
 - **Rotate API key** (circular arrow icon) — issues a new key and immediately revokes the old one. Use this if you suspect a key leaked. AI clients connected to this pod will need to re-authenticate.
-- **Delete pod** (trash icon) — only available on non-default pods, and requires typing the pod name to confirm. Collections are not deleted; they remain in the Collections panel and can be added to another pod.
+- **Delete pod** (trash icon) — requires typing the pod name to confirm. Any eligible owned pod, including the last one, may be deleted. Collections are not deleted; they remain in the Collections panel and can be added to another pod.
 - **rev N** — the pod's revision number, used for optimistic concurrency on Save (see batch editing below).
 
 Inside the card:
@@ -94,6 +86,12 @@ Inside the card:
 - A **Nodes** subsection (see below).
 - **+ Add Collection** — opens a picker of collections you own that aren't already in this pod.
 - **+ Add Node** — see below.
+
+### Managers (where enabled)
+
+Managers are owner-controlled grants distinct from pod roles. Review or create grants in the Managers panel. **Manage all** grants Full management over eligible current and future owned resources; Custom limits what the agent may discover, configure, create and use. Collection retirement has a separate choice. Custom grants may expose eligible private source catalog metadata. Only approve the authority you intend to delegate; saved provider credentials may make private content reachable, authorized Work can push upstream with your saved writable credential, and selected execution resources may permit commands as your SSH account. Later grant changes apply to still-valid connections. Use the grant's displayed connection URL or select it during generic consent; revoke access when it is no longer needed.
+
+Managers can stage eligible pod changes and publish through the [Manager workflow](dsl-cheatsheet.md#manager-and-work). Full permits display-name edits; the name does not change the stable pod ID or its connection. Credential, machine and grant administration remain owner controls.
 
 ### Batch editing collections and ref names
 
@@ -107,9 +105,9 @@ Removing a collection or node from a pod is **not** part of batch save — those
 
 Nodes are services attached to a pod. Each node enables one or more DSL operations. The Nodes table shows a ref name, the underlying node ID (e.g. `native:ci`, `native:runner`), and a type (Service or Runner).
 
-New pods come with a **CI node** by default — this is what enables `test()` against your draft content. If you don't see `test()` in `artifacts()`, the CI node isn't attached to this pod.
+CI and Embedding are seeded on Manager-created pods. CI enables `test()` on eligible writable Git collections; missing operations may reflect attachment, collection prerequisites or effective Work authority. Inspect the actual configuration and live `artifacts()`.
 
-Click **+ Add Node** to add another. The form lets you choose between four node types:
+Click **+ Add Node** to inspect the available node types and attach an eligible choice. Common capabilities include:
 
 **CI** (`native:ci`) — no extra config. Just pick a reference name and submit. Adds `test()`.
 
@@ -117,9 +115,11 @@ Click **+ Add Node** to add another. The form lets you choose between four node 
 
 **Embedding** (`native:embedding`) — no extra config. Powers semantic `search()` on the pod's collections; the index builds automatically on the first search.
 
-**Runner** (`native:runner`) — adds `run()` and `invoke()` on your account's SSH machines (see [Compute](#compute-panel)). Choose only a **reference name**; it becomes the DSL prefix for run management, for example `runner.status()`, `runner.history()` and `runner["run-id"].lines("1-50")`. Attaching Runner ticks every machine you have at that moment for this pod; machines added later are ticked on the pod's Runner page.
+**Runner** (`native:runner`) — runs commands on selected SSH machines (see [Compute](#compute-panel)). The reference name is the run-management prefix, e.g. `runner.status()` and `runner["run-id"].lines("1-50")`. A new attachment starts with no machines selected.
 
-The Runner row shows "M of N machines" — the machines ticked for this pod out of all of yours — and opens the pod's [Runner page](#pod-runner-page); on wide screens the row also has a **Manage** link to it. "0 of N machines" and "No machines" are warnings: the pod's agents cannot run anything yet.
+**Agent** (`native:agent`) — invokes eligible agent harnesses and Custom Agents under bounded Work authority. Select machines independently on the pod's Agent page; a new attachment starts with no machines selected. See [Invoking Agents](dsl-cheatsheet.md#invoking-agents) and live help.
+
+The Runner row shows "M of N machines" — the machines ticked for this pod out of all of yours — and opens the pod's [Runner page](#pod-runner-page); on wide screens the row also has a **Manage** link to it. "0 of N machines" and "No machines" are warnings: Runner commands have no selected machine yet.
 
 Remove a node with **remove** in its row. Removing Runner detaches it from this pod only; your machines stay in Compute.
 
@@ -183,9 +183,9 @@ The dashboard never shows private key contents back — only the masked preview.
 
 ## Compute panel
 
-Compute lists the SSH machines that `run()` and `invoke()` use. Machines belong to your account, not to a pod, and each pod uses only the machines ticked on its [Runner page](#pod-runner-page). The panel's intro says so: "A pod uses the machines ticked in its Runner. Slots are how many runs of one collection a pod can have on a machine at once; more wait their turn."
+Compute lists account-owned SSH machines. Select them separately for Runner, Agent or Tools on the relevant pod page. Runner commands use only the machines selected on the [Runner page](#pod-runner-page); Agent and Tools have independent selections.
 
-Each row shows the machine's name (what agents pass as `machine="..."`) with its SSH key, its connection with the work directory beneath it, its slots, its default timeout and the pods that use it — up to two by name, each linking to that pod's Runner page, then `+N more`. A machine no pod uses shows **No pods**: it runs nothing until a pod ticks it. **Edit** and the trash icon open the machine's edit and delete pages. If your machines cannot be read, the panel says "Machines are unavailable." and offers no add, edit or delete.
+Each row shows the machine's name (what agents pass as `machine="..."`) with its SSH key, its connection with the work directory beneath it, its slots, its default timeout and the pods that use it. Review each node's selection before execution. **Edit** and the trash icon open the machine's edit and delete pages. If your machines cannot be read, the panel says "Machines are unavailable." and offers no add, edit or delete.
 
 ### Machine requirements
 
@@ -208,7 +208,7 @@ Click **+ Add machine**:
 | Slots per collection in each pod | 1–4; blank means 4. How many runs of one collection a pod can have on this machine at once; more wait their turn. |
 | PATH prepend | One absolute directory per line, at most 64 entries and 4096 bytes per entry. Blank lines are ignored and surrounding whitespace is trimmed; order is preserved. No colon, parent-directory (..) segment or control character; no tilde, environment-variable or glob expansion. |
 
-After you add a machine, Compute says "Machine *name* added. No pod can use it yet — tick it in a pod's Runner." A machine added later reaches no pod until you tick it on that pod's Runner page.
+A new machine is not automatically selected for any pod. Select it explicitly on the relevant Runner, Agent or Tools page.
 
 The edit page names the pods that use the machine. A machine's name is part of its working copies' identity, so renaming it selects different working copies; changing host, port, SSH user, host key or work directory gives the machine a fresh working copy in each pod that uses it, and the edit page warns you before you save. Commit or capture authored work in the current copies first. A run already dispatched keeps its machine definition, including PATH, even if the machine is edited, deleted or unticked.
 
@@ -244,7 +244,8 @@ Lists OAuth sessions for AI clients connected to your account — one row per re
 | Column | What it shows |
 |--------|---------------|
 | Client | The MCP client name (Claude, ChatGPT, etc.) |
-| Pod | The pod the session is bound to, or `—` if user-scoped |
+| Pod | The bound pod, or the Manager grant for a Manager session |
+| Role | The pod role, or Manager for a Manager session |
 | Created | When the client connected |
 | Expires | When the refresh token expires |
 | Revoke | Immediately invalidates the session |

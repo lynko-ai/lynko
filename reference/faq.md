@@ -14,6 +14,12 @@ Lynko gives agents a shared environment over your existing organizational conten
 **What AI clients work with Lynko?**
 Any client that supports MCP (Model Context Protocol) custom connectors. This includes Claude (Desktop and web), ChatGPT, and many developer tools. See the [getting started guide](../getting-started.md) for setup instructions.
 
+**Do I need to create a pod before connecting?**
+Where agent-first Manager access is enabled, no: new accounts can start with no pods, and you can approve a Manager to assemble one. Otherwise create or select a pod in Dashboard. See [Getting Started](../getting-started.md).
+
+**Can my agent rename a pod?**
+A current Full Manager can edit the optional display name in the staged manifest, validate and publish. Names are not addresses: the canonical ID, existing short ID and authorized aliases stay the same. Custom managers cannot supply that field for an existing pod. See [Manager and Work](dsl-cheatsheet.md#manager-and-work).
+
 **What data sources can I connect?**
 Git repositories (public and private) and Google Drive folders. PDF documents, markdown files, code files, and Google Sheets within those sources are all navigable. Sheets get dedicated operations — `sheets()`, `rows()`, `cells()` — for structured row-based access.
 
@@ -71,7 +77,7 @@ Drafts are scoped to your pod. Multiple agents using the same pod share draft st
 No. `run()` executes its exact recorded source: the tracked commit plus any current staged changes. Your drafts stay staged; the run does not commit or discard them, or publish the source to the remote. With no effective staged changes, it runs the recorded tracked commit on writable or read-only remote collections and does not follow later advances of the remote branch. Staged source can also run when a previously pushable remote now refuses pushes, while the collection remains recorded as supporting pushes. Creating new drafts on a collection without recorded push support remains unavailable.
 
 **What's `invoke()` and how is it different from `run()`?**
-`run()` executes a shell command; `invoke()` launches `codex`, `claude` (also accepted as `claude-code`) or `opencode` under a concrete same-pod role that is a subset of your authority, never `author`/full. Choose a machine ticked for the pod with `machine="name"` when several are, and inspect its installed agents first. The child cannot invoke again or refresh its delegated credential. The requested timeout defaults to 3600 seconds; credential life minus 30 seconds and configured Runner limits can shorten the scheduled window. Like `run()`, an invocation takes one of the pod's slots on the machine, waits its turn when they are busy, and counts toward the 16-run limit. Follow the returned run ID through Runner status/history and bounded output. See [Invoking Agents](dsl-cheatsheet.md#invoking-agents) for the seven named arguments, four positional slots, profiles and exact timeout grammar; requested settings are not observed provider evidence.
+Runner's `run()` executes a shell command. The separate Agent node invokes eligible agent harnesses or Custom Agents under current role and delegation authority. Discover the Agent surface, selected machines, roles and model profiles before invoking; read the returned run handle using the Agent surface. See [Invoking Agents](dsl-cheatsheet.md#invoking-agents). Requested settings are not observed provider evidence.
 
 **My `run()` output is long — how do I read it efficiently?**
 Use `runner.status()` to see active runs and `runner.history()` to see recent runs with their state and duration. For a specific run, use `runner["run-id"].lines("N-M")` for ranges and `runner["run-id"].grep("pattern")` to search. Reserve `read()` for short output — `read()` returns the full captured log and has no range parameter. Very long outputs are bounded at ~10MB (head+tail split past the limit) — if you need the middle, scope the command to produce less output or redirect to a file on the target and read it with a follow-up run.
@@ -87,11 +93,14 @@ The skills node isn't attached to this pod. It's opt-in — add it from the dash
 
 ## Troubleshooting
 
-**"No artifacts found" after connecting**
-Make sure you've added at least one collection in your dashboard and it has finished syncing. Run `artifacts()` to see what's available.
+**"No artifacts found" or only Pod Manager after connecting**
+For a Manager, discover authorized pods with `manage(command="pod-manager[pods].ls()")`; an empty catalog may be legitimate. Then use `lynko(pod="<canonical-pod-id>", command="artifacts()")` with a real authorized pod ID. For an ordinary pod connection, ensure a collection is attached and ready, then run `artifacts()`. If Work is unavailable, inspect the selected connection and current grant; a creation receipt alone does not grant access.
+
+**Private repository import failed**
+Have the owner configure the provider credential in [Dashboard](dashboard.md#credentials), then retry the original request with the same creation key where allowed. Never paste tokens into chat. Anonymous public import grants no upstream write access.
 
 **MCP connection fails**
-Verify the URL is exactly `https://mcp.lynko.ai/mcp`.
+Verify the connector URL and selected destination against Dashboard. The generic public URL is `https://mcp.lynko.ai/mcp`; exact Manager, pod and role URLs are distinct.
 
 **Operation returns "not found"**
 Check the file path. Use `ls()` to see available files, or `find(*pattern*)` to search. Paths are case-sensitive.

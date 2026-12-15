@@ -10,7 +10,7 @@ description: >
 
 ## Getting Oriented
 
-Start every session by checking what's available:
+Start every Work session by checking what's available. With a Manager connection, first select an authorized pod using explicit Work as described in [Manager and Work](../../reference/dsl-cheatsheet.md#manager-and-work); use the [manage skill](../manage/) for pod configuration, not content navigation:
 
 ```
 artifacts()                                  # All collections and their operations

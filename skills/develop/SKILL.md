@@ -8,7 +8,7 @@ description: >
 
 # Develop with Lynko
 
-For full syntax details, see the [DSL cheatsheet](../reference/dsl-cheatsheet.md).
+For full syntax details, see the [DSL cheatsheet](../../reference/dsl-cheatsheet.md).
 
 ## Workflow
 

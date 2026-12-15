@@ -8,7 +8,7 @@ description: >
 
 # Review with Lynko
 
-> **Dispatch a reviewer.** Use `my-project.invoke("claude-code", "reviewer", "Review this diff")` to run an attenuated, non-chaining review and read findings with `runner["run-ID"].read()`. Optional named-only `model` and `effort` select the run profile after deployment; see the [DSL cheatsheet](../../reference/dsl-cheatsheet.md#invoking-agents). Dispatched reviewers may approve Tier 3 changes only after independent, evidence-based review at the required depth.
+> **Dispatch a reviewer.** Discover the Agent surface and eligible review role; use its live invocation help (e.g. `agent.invoke("claude", "reviewer", "Review this diff")`) to run an independent bounded review, then read findings with the returned Agent run handle. Optional `model` and `effort` depend on the installed profile; see the [DSL cheatsheet](../../reference/dsl-cheatsheet.md#invoking-agents). Dispatched reviewers may approve Tier 3 changes only after independent, evidence-based review at the required depth.
 
 ## Checking Current State
 

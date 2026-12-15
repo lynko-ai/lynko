@@ -12,9 +12,11 @@ Content stays addressable through stable structural handles — a section, funct
 
 ## Quick Start
 
-1. **Sign up** at [auth.lynko.ai](https://auth.lynko.ai/v1/ui/auth/signup) (invite required during [early access](reference/early-access.md))
-2. **Add a data source** — connect a git repo or Google Drive folder from your dashboard
-3. **Connect your AI client** — add a custom MCP connector with `https://mcp.lynko.ai/mcp`
+1. **Sign up** at [auth.lynko.ai](https://auth.lynko.ai/v1/ui/auth/signup) (invite required during [early access](reference/early-access.md)).
+2. **Connect your AI client** using the MCP URL shown in Dashboard (the generic public URL is `https://mcp.lynko.ai/mcp`).
+3. **Describe your project.** Where Manager access is enabled, review the offered authority and authorize a Manager, then ask your agent to assemble, verify and use a pod. Otherwise create or select a pod and add its sources in Dashboard.
+
+See [Getting Started](getting-started.md) for the agent-first early-access path and manual alternative. Availability depends on your account, connection and current permissions.
 
 ## What Makes It Different
 
@@ -68,7 +70,7 @@ Filesystem operations (`ls`, `grep`, `find`) and scoped search (`my-project[src/
 
 ## What's in This Repo
 
-This repo is designed to be your first Lynko collection. Add `https://github.com/lynko-ai/lynko.git` from your dashboard, then explore it through conversation:
+This repo is designed to be your first Lynko collection. Ask an authorized Manager to import and attach `https://github.com/lynko-ai/lynko.git`, or add it manually in Dashboard. Once working in that pod, explore it through conversation:
 
 ```
 lynko.ls()
@@ -90,6 +92,7 @@ Lynko ships skills that follow the [Agent Skills](https://agentskills.io) open s
 
 | Skill | Use when... |
 |-------|-------------|
+| [manage](skills/manage/) | Creating and configuring pods through an authorized Manager connection |
 | [explore](skills/explore/) | Browsing repos, reading docs, searching code |
 | [develop](skills/develop/) | Full development workflow: read, edit, test, commit |
 | [review](skills/review/) | Reviewing changes, reading diffs |

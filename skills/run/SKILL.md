@@ -29,7 +29,7 @@ runner.status(machine="eval-a")             # Selected runs and labelled install
 runner.history()                             # Recent runs + state and duration (newest first)
 ```
 
-If Runner is not attached, add it to the pod in the dashboard by reference name. Machines belong to the pod's owner, who adds them in the dashboard's Compute panel; each pod uses only the machines ticked on its Runner page (pod → Runner → **Manage**). Attaching Runner ticks the owner's machines at that moment; a machine added later reaches no pod until it is ticked. `runner.status()` lists only this pod's machines, and a machine that is not ticked is refused exactly like a name that does not exist. With several machines, select one explicitly for dispatch and installed-agent inventory. An unavailable status is a refusal, not proof of an empty configuration.
+If Runner is not attached, add it to the pod in the dashboard by reference name. Machines belong to the pod's owner, who adds them in the dashboard's Compute panel; each pod uses only the machines ticked on its Runner page (pod → Runner → **Manage**). A new Runner attachment starts with no machines selected; explicitly select eligible machines. `runner.status()` lists only this pod's machines, and a machine that is not ticked is refused exactly like a name that does not exist. With several machines, select one explicitly for command dispatch. An unavailable status is a refusal, not proof of an empty configuration.
 
 **Machine requirements.** A machine needs SSH access with a known host key, and `git` and `tmux` 3.3a or newer on the SSH account's `PATH`. Runs execute as that account, so it should be a dedicated, unprivileged account: no sudo, not in the `docker` group.
 
@@ -83,7 +83,7 @@ my-project.run("./deploy.sh", machine="prod")
 my-project.run("./bench.sh", machine="perf-box", timeout="30m")
 ```
 
-An explicit `run()` timeout is a Go duration of a whole number of seconds, at least `1s`, including composites such as `1h30m`; `"500ms"` or `"1.5s"` is refused. It is clamped to the Runner's maximum. Without one, the machine's default timeout applies (60 minutes unless the owner set another). `invoke()` has its own grammar in the [DSL cheatsheet](../../reference/dsl-cheatsheet.md#invoking-agents).
+An explicit `run()` timeout is a Go duration of a whole number of seconds, at least `1s`, including composites such as `1h30m`; `"500ms"` or `"1.5s"` is refused. It is clamped to the Runner's maximum. Without one, the machine's default timeout applies (60 minutes unless the owner set another). For Agent invocation limits, consult the attached Agent's live `agent.help("invoke")`.
 
 A dispatched run keeps its machine snapshot: editing, deleting or unticking the machine never strands it, and `runner["run-ID"]` still reads and cancels it. Renames or coordinate changes can select a different/cold working copy; preserve authored work in all affected copies before owner-side edits.
 
@@ -139,7 +139,7 @@ This also works when a previously pushable remote now refuses pushes, while the 
 
 ## Tips
 
-- Concurrent collection runs: each pod has its own slots per `(collection, machine)` (default 4; owner-configurable 1–4). Several runs can execute at once in separate slots; when all slots are busy, later runs wait their turn and fail `WORKSPACE_HELD` if no slot comes free within their bound. At 16 pending or running runs of one collection on one machine, `run()` and `invoke()` refuse with `RUN_IN_PROGRESS`. Use `runner.status()` to inspect holders and waiters.
+- Concurrent collection runs: each pod has its own slots per `(collection, machine)` (default 4; owner-configurable 1–4). Several runs can execute at once in separate slots; when all slots are busy, later runs wait their turn and fail `WORKSPACE_HELD` if no slot comes free within their bound. At 16 pending or running Runner commands of one collection on one machine, `run()` refuses with `RUN_IN_PROGRESS`. Use `runner.status()` to inspect holders and waiters.
 - Long-running commands survive client disconnects. The run continues on the machine (via tmux); `runner.history()` reports its final state and duration.
 - `runner.history()` paginates: when more runs exist it prints the next-page call, such as `runner.history(cursor="…")`. Run it as printed; following those calls shows each run exactly once.
 - Captured output is bounded at ~10MB (head+tail split past the limit, with a `--- OUTPUT TRUNCATED ---` marker between the halves). `read()`, `grep()`, and `lines()` all operate on the captured output; if truncation loses something you need, scope the command to produce less output or redirect to a file on the target and read it with a follow-up run.

@@ -2,7 +2,7 @@
 
 What each collection type, content type, and node supports today.
 
-> Capabilities shown are the collection maximum — a connection role may expose a narrower subset. Roles are additive, allow-only scopes; `whoami()` shows what your connection can see.
+> Capabilities shown are the collection maximum. A connection's effective Work role may expose a narrower subset. Manager grants govern configuration and explicit Work separately; see [Manager and Work](dsl-cheatsheet.md#manager-and-work). Attachment and Full management add no Git credential; authorized Work can publish upstream only where your saved credential already permits. `whoami()` in the selected Work pod shows its effective role and capabilities.
 
 ## Collections & write-back
 
@@ -34,7 +34,7 @@ Collections expose `ls()`, `find()`, and — when hierarchical — `tree()`. Fil
 | Embedding | `search()` | node attached; qualifying content; index builds on first use |
 | CI | `test()` | pushable remote git collection · node attached · targets from CI config |
 | Runner | `run()` | remote git collection · node attached · a machine ticked for the pod¹ |
-| Runner | `invoke()` | remote git collection · node attached · agent installed · a delegable role (`author`/`full` excluded; sub-agent scope ⊆ yours)¹ |
+| Agent | `agent.invoke()` | Agent node attached · independently selected machine and permitted harness · eligible role and delegation depth; live help gives current invocation options |
 | Skills | `skills.search()` · read · pin · curate | node attached; qualified committed `SKILL.md` files |
 
 ¹ A run executes its exact recorded source (the tracked commit plus any staged changes), without publishing it or committing or discarding drafts. This still works if a previously pushable remote now refuses pushes while the collection remains recorded as supporting pushes. Creating new drafts without recorded push support remains unavailable.

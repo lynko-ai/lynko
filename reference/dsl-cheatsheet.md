@@ -6,9 +6,67 @@ last_validated: 2026-11-25
 
 # Lynko DSL Cheatsheet
 
-Quick reference for all Lynko operations.
+Quick reference for Lynko operations. The live operation help and `artifacts()` are authoritative for your connection and deployed capabilities.
+
+## Manager and Work
+
+Where Manager access is enabled, a Manager connection exposes two tools:
+
+- `manage(command="pod-manager[pods].ls()")` — discover and configure authorized resources. Use `pod-manager.help()` and the focused `pod-manager.help("draft")` for current syntax.
+- `lynko(pod="<canonical-pod-id>", command="artifacts()")` — work in an explicitly selected pod, if current Work authority allows it. Ordinary pod connections instead use `lynko(command)`.
+
+An empty pod catalog can be a valid starting point. The following is a sample workflow for an authorized Manager, not a promise of availability. Send the commands inside `manage(command=...)`; substitute real IDs, keys and returned generations.
+
+### Create and use a pod
+
+```
+pod-manager[pods].ls()
+pod-manager[collections].ls()
+pod-manager[nodes].ls()
+pod-manager[collections].create("git", "research-guide-1", url="https://github.com/lynko-ai/lynko", branch="main")
+```
+
+Reuse a matching eligible collection when possible rather than creating another. Creation imports a source; it does not attach it. Follow the returned job selector and confirm readiness before attaching. For a private source, the owner connects the provider in Dashboard; retry the original request with its original key. Do not send credentials in chat or DSL.
+
+Create using a fresh creation key (not a pod ID or existing alias) and **one YAML string**. This example uses an illustrative collection ID; replace it with the actual ready collection's canonical ID.
+
+```
+pod-manager["pods/research-1"].draft("name: Research\ncollections:\n  lynko: artifact-550e8400-e29b-41d4-a716-446655440000\nnodes:\n  ci: native:ci\n  embedding: native:embedding\n  skills: native:skills")
+pod-manager["pods/research-1"].read()
+pod-manager["pods/research-1"].draft.diff()
+pod-manager["pods/research-1"].validate()
+pod-manager["pods/research-1"].commit("Create research pod", generation=G)
+```
+
+Replace `G` with the actual latest returned stage generation. The minimal body is `"name: Research"`; omitted collections are empty and omitted nodes seed CI and Embedding. Explicit nodes must retain both seeds. Add only supported, authorized nodes. After publication read back the canonical selector and manifest, then use the explicit Work tool above. A receipt is not Work authority.
+
+### Edit and publish a pod
+
+Discover the pod and read its manifest. An existing pod can be read or edited by canonical ID, unambiguous short ID or authorized alias. If a private creation stage or eligible receipt occupies that reference, use the listed canonical pod selector to avoid the creation context; use the canonical selector for existing-pod publication, discard and uncertain edit recovery. Display names are labels, may duplicate and never address pods. A completed creation key is a retry identity, not an alias.
+
+```
+pod-manager["pods/<canonical-pod-id>"].read()
+pod-manager["pods/<canonical-pod-id>"].draft.edit("name: Research", "name: Research Notes")
+pod-manager["pods/<canonical-pod-id>"].draft.diff()
+pod-manager["pods/<canonical-pod-id>"].validate()
+pod-manager["pods/<canonical-pod-id>"].commit("Rename research pod", generation=G)
+pod-manager["pods/<canonical-pod-id>"].read()
+```
+
+Replace the old text with the actual captured text. Only current Full management may supply an existing-pod `name`; omitting it preserves the stored label. When inserting `name` into a stage whose captured base lacked it, successful current validation is required. Keep unrelated manifest content intact: collections and nodes are desired-state maps, not additive lists. A removed entry can detach a resource. A rename preserves pod identity and can publish together with authorized attachment changes.
+
+### Recover and verify
+
+- Inspect `status()` and `draft.diff()` before editing or retrying. Use the actual generation, not a guessed number. Do not discard a stage just because a response was lost.
+- On uncertain publication, inspect status or retry the identical guarded commit. Completed creation-key reads and diffs can return the original canonical receipt pointer without a live manifest; follow the canonical ID for current state, even if a creation key overlaps an alias or short ID, and independently check Work authorization. Do not choose a new key to retry a creation.
+- Repair invalid YAML using the staged diff, exact edits and current help. Diagnostics intentionally avoid repeating rejected input. After conflicts, inspect current state; preserve unrelated desired changes when reconciling. A private-stage discard is not a pod deletion.
+- Verify published identity, name, attachments and the intended Work operation by readback. Tool presence and advisory `work_access` do not override live permission checks.
+
+See [Getting Started](../getting-started.md) for conversational examples and the [manage skill](../skills/manage/) for a reusable procedure.
 
 ## Syntax
+
+The remaining collection commands are Work commands. With a Manager, pass the selected pod and command to its explicit Work tool; do not send ordinary collection DSL to `manage`.
 
 ```
 collection.operation()                       # Collection-level operation
@@ -331,7 +389,7 @@ my-project[src/].run("go build ./...")       # Scope to a subdirectory
 my-project.run("./deploy.sh", machine="prod", timeout="10m")   # Pick a machine, set timeout (whole seconds: "30s", "5m", "1h30m")
 ```
 
-With one machine ticked for the pod, selection is automatic; with several, supply `machine="name"`. A machine that is not ticked for this pod is refused exactly like a name that does not exist, and no answer names a machine the pod cannot use. An explicit `run()` timeout is a Go duration of a whole number of seconds, at least `1s`, including composites such as `"1h30m"`; `"500ms"` or `"1.5s"` is refused. It is clamped to the Runner's maximum. Without one, the machine's default timeout applies (60 minutes unless the owner set another, in the narrower [machine form grammar](dashboard.md#compute-panel)); `invoke()` has separate timeout rules below.
+With one machine ticked for the pod, selection is automatic; with several, supply `machine="name"`. A machine that is not ticked for this pod is refused exactly like a name that does not exist, and no answer names a machine the pod cannot use. An explicit `run()` timeout is a Go duration of a whole number of seconds, at least `1s`, including composites such as `"1h30m"`; `"500ms"` or `"1.5s"` is refused. It is clamped to the Runner's maximum. Without one, the machine's default timeout applies (60 minutes unless the owner set another, in the narrower [machine form grammar](dashboard.md#compute-panel)). Consult `agent.help("invoke")` for Agent invocation limits.
 
 `run()` returns immediately with a run ID. Poll results with runner ops:
 
@@ -397,7 +455,7 @@ skills.curation()                                # List all rules on this pod
 
 ## Connection Roles
 
-A role is a named, pod-local permission set — read/write/admin grants over collections and paths, with write modes `none` / `append` / `full`. Every pod has the implicit full-access `author` role; define scoped roles (e.g. `reviewer`) per pod in the dashboard under **Pods → Roles**.
+A role is a named, pod-local permission set — read/write/admin grants over collections and paths, with write modes `none` / `append` / `full`. Every pod has the implicit full-access `author` role; define scoped roles (e.g. `reviewer`) per pod in Dashboard under **Pods → Roles**. A Manager grant is distinct from a pod role; use the Manager and Work tools described above rather than treating a management connection as an ordinary author connection.
 
 Point an agent at a role by giving it the role's connection URL instead of the plain pod URL:
 
@@ -415,42 +473,29 @@ Roles are also what `invoke()` dispatches sub-agents as — see [Invoking Agents
 
 ## Invoking Agents
 
-invoke() dispatches a sub-agent through the attached Runner under a concrete same-pod role no more powerful than your connection.
+Where the Agent node is attached and authorized, dispatch an eligible built-in harness or a selected Custom Agent through its live surface. Runner commands and Agent invocations have separate node attachments and machine selections.
 
-    my-project.invoke("codex", "reviewer", "Review this diff", machine="eval-a")
-    my-project.invoke("claude", "reviewer", "Review this diff", machine="eval-a", model="claude-opus-5-5", effort="xhigh")
-    my-project.invoke("opencode", "reviewer", "Read the registered fixture", machine="eval-b", effort="high", timeout="10m")
+For example, in a Work pod with the Agent reference name `agent`:
 
-| Argument | Meaning |
-|----------|---------|
-| agent | codex, claude, opencode or pi. claude-code is an accepted alias of claude. Check installed agents for the selected machine. |
-| as | A concrete role in this pod, attenuated to a subset of the caller's pinned scope; never author/full authority. |
-| prompt | The task instruction. Use a raw string for multiline content. |
-| timeout | Requested duration, default 3600 seconds. Numeric seconds or a simple decimal string with an optional s, m or h suffix; strings are trimmed and the suffix is case-insensitive. After flooring to whole seconds, explicit values must be 31–86400. Composite Go durations such as 1h30m are not accepted here. |
-| machine | Named-only name of a machine ticked for this pod. One ticked machine is selected automatically; several require a choice. |
-| model | Named-only driver-specific model identifier. |
-| effort | Named-only driver-specific reasoning setting. |
+```
+roles()
+agent.help("invoke")
+agent.models("claude", machine="eval-a")
+agent.invoke("claude", "reviewer", "Review this diff", machine="eval-a")
+```
 
-All seven arguments can be named. Only agent, as, prompt and timeout bind positionally; a fifth positional or a duplicate positional/named assignment is refused. Named arguments do not skip positional slots.
+Use the actual attached reference, eligible role, selected machine and installed harness. Check `agent.ls()` for available Custom Agents and live help for their invocation form, model profiles, timeouts and supported session continuation. The requested model and effort are not independent proof of provider execution.
 
-| Driver | Default | Accepted profile |
-|--------|---------|------------------|
-| codex | gpt-6.1-sol / max | Safe model ID; low, medium, high, xhigh or max. Account/CLI model availability and compatibility are checked at execution. |
-| claude | CLI/account-selected model / xhigh | Optional safe explicit model ID; low, medium, high, xhigh or max. Account/CLI support may differ by model. |
-| opencode | google-vertex/gemini-4-carbon / high | Exactly that model; low, medium or high. Unsupported combinations are refused. |
-| pi | google-vertex/gemini-4-carbon / high | With the matched EP-212 Gateway and Runner release, use `google-vertex/gemini-` followed by 1–57 lowercase ASCII letters, digits, periods or hyphens. The suffix starts with a letter or digit and cannot contain `..`. The installed runtime must support the exact model and effort (`low`, `medium` or `high`). For a missing catalog entry, Pi uses its Carbon default metadata or the selected machine’s operator-supplied metadata for another model. |
+Follow the exact returned Agent run ID:
 
-Codex/Claude model IDs use at most 128 lowercase ASCII letters, digits, periods, underscores or hyphens, beginning with a letter or digit. Ultra is not an accepted effort. A requested profile, generated flag or successful exit does not establish the provider's observed model or effort.
+```
+agent["run-ID"].read()
+agent["run-ID"].lines("1-50")
+agent["run-ID"].grep("FAIL", context_lines=3)
+agent["run-ID"].cancel()
+```
 
-The gateway schedules min(requested seconds, delegated credential remaining seconds minus 30). If that credential allowance is below one second, dispatch is refused; configured Runner limits can shorten the window further. The parent JWT's source default is 15 minutes, not a deployed guarantee; actual parent/delegated lifetimes may be shorter than the request. The child credential has no refresh path, and a sub-agent cannot invoke another agent. A requested hour can therefore yield less runtime; cleanup/termination settlement is separate from the scheduled deadline.
-
-    runner.status(machine="eval-a")
-    runner.history()
-    runner["run-ID"].lines("1-50")
-    runner["run-ID"].grep("FAIL", context_lines=3)
-    runner["run-ID"].cancel()
-
-Invoke returns a normal Runner run ID. The invocation takes a slot like `run()`, waits its turn when the pod's slots for that collection and machine are busy, and counts toward the same 16-run limit. Unknown/ambiguous machine remedies repeat invoke on the original collection, not run of a generated driver command. **Availability:** machine, model and effort require the corresponding updated MCP Gateway/Artifact Store/Runner surface. Check artifacts() for the deployed signature before using them; this guide is not an installed-build attestation. Installed-agent discovery does not prove provider credentials, model availability or authorization.
+Cancel only when intended. Current authorization, machine configuration, credential lifetime, remaining delegation depth and resource limits bound dispatch and continuation. Inspect the terminal outcome; a launch receipt is not a completed result. A Manager may also invoke eligible Agents in an explicit Work pod when its grant permits invocation; follow its current `pod-manager.help()` and Work Agent profile. This guide is not an installed-build attestation.
 
 ## Glob Patterns
 
